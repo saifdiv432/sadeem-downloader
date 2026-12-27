@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Sadeem Downloader Integration",
+  "short_name": "Sadeem DL",
+  "version": "1.0.0",
+  "description": "High-speed multi-connection downloads, floating Video & Audio quality picker, and BitTorrent integration for Sadeem Downloader (works on RPM & Flatpak Firefox).",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "sadeem-downloader@sadeem.os",
+      "strict_min_version": "115.0"
+    }
+  },
+  "permissions": [
+    "downloads",
+    "contextMenus",
+    "storage",
+    "tabs",
+    "webRequest",
+    "cookies",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:17492/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Sadeem Downloader",
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}

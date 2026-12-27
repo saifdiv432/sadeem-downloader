@@ -1,0 +1,9 @@
+{
+  "name": "org.sadeem.downloader",
+  "description": "Sadeem Downloader Native Messaging Host",
+  "path": "/usr/bin/sadeem-dl-bridge",
+  "type": "stdio",
+  "allowed_extensions": [
+    "sadeem-downloader@sadeem.os"
+  ]
+}

@@ -1,0 +1,23 @@
+[package]
+name = "sadeem-downloader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sadeem-downloader"
+path = "src/main.rs"
+
+[dependencies]
+sadeem-dl-core = { path = "../dl-core" }
+anyhow = "1"
+gtk4 = { version = "0.9", features = ["v4_14"] }
+libadwaita = { version = "0.7", features = ["v1_6"] }
+cairo-rs = "0.20"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+serde_json = "1"
+url = "2"
+dirs = "5"
+chrono = "0.4"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
