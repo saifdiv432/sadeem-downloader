@@ -1,4 +1,5 @@
 mod add_dialog;
+mod extensions_dialog;
 mod i18n;
 mod settings_dialog;
 mod style;
@@ -103,6 +104,14 @@ fn main() {
             if let Some(ref mw) = *win_slot.borrow() {
                 if !is_daemon {
                     mw.window.present();
+                    // Show the browser extension onboarding wizard automatically on first run
+                    if !manager.settings().extension_onboarding_done && urls.is_empty() {
+                        let win_c = mw.window.clone();
+                        let mgr_c = manager.clone();
+                        gtk4::glib::idle_add_local_once(move || {
+                            extensions_dialog::show_extensions_dialog(&win_c, mgr_c, tr, lang, true);
+                        });
+                    }
                 }
                 for u in urls {
                     let mut req = AddDownloadRequest::new_url(u);

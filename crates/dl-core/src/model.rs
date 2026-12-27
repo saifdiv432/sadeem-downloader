@@ -222,6 +222,8 @@ pub struct AppSettings {
     pub post_action: PostDownloadAction,
     pub intercept_extensions: Vec<String>,
     pub min_intercept_size_kb: u64,
+    #[serde(default)]
+    pub extension_onboarding_done: bool,
 }
 
 impl Default for AppSettings {
@@ -253,6 +255,7 @@ impl Default for AppSettings {
             .map(String::from)
             .collect(),
             min_intercept_size_kb: 1024,
+            extension_onboarding_done: false,
         }
     }
 }

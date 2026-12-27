@@ -1,5 +1,5 @@
 %global debug_package %{nil}
-%{!?pkg_version: %global pkg_version 1.0.0}
+%{!?pkg_version: %global pkg_version 1.0.1}
 
 Name:           sadeem-downloader
 Version:        %{pkg_version}
@@ -58,9 +58,11 @@ install -Dm644 usr/etc/chromium/native-messaging-hosts/org.sadeem.downloader.jso
 install -Dm644 usr/etc/opt/edge/native-messaging-hosts/org.sadeem.downloader.json \
     %{buildroot}/etc/opt/edge/native-messaging-hosts/org.sadeem.downloader.json
 
-# Cross-browser extension bundle (Firefox & Chromium/Edge/Brave — Flatpak & Native compatible)
+# Cross-browser extension bundles (Chromium/Edge/Brave + dedicated Firefox bundle)
 mkdir -p %{buildroot}%{_datadir}/sadeem-downloader/browser-extension/icons
 cp -a browser-extension/* %{buildroot}%{_datadir}/sadeem-downloader/browser-extension/
+mkdir -p %{buildroot}%{_datadir}/sadeem-downloader/browser-extension-firefox/icons
+cp -a browser-extension-firefox/* %{buildroot}%{_datadir}/sadeem-downloader/browser-extension-firefox/
 
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.sadeem.Downloader.desktop
 

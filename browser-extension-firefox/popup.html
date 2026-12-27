@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sadeem Downloader</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="header">
+    <div class="title-wrap">
+      <span class="badge-dot">⬇</span>
+      <div>
+        <div class="title" id="app-title">Sadeem Downloader</div>
+        <div class="status" id="conn-status">Connecting...</div>
+      </div>
+    </div>
+    <button id="open-app-btn" class="primary-btn">Open</button>
+  </div>
+
+  <div class="card">
+    <label class="toggle-row">
+      <span id="lbl-intercept">Auto-intercept file downloads</span>
+      <input type="checkbox" id="chk-intercept" checked />
+    </label>
+    <label class="toggle-row">
+      <span id="lbl-floating">Floating button over videos</span>
+      <input type="checkbox" id="chk-floating" checked />
+    </label>
+  </div>
+
+  <div class="card">
+    <div class="card-title" id="lbl-current-page">Current Page Media</div>
+    <button id="dl-page-video" class="action-btn">Download Video / Audio from Tab...</button>
+    <div id="streams-list" class="streams-list"></div>
+  </div>
+
+  <div class="footer-note" id="transport-note">
+    Works seamlessly on Flatpak, RPM, DEB &amp; AppImage browsers via 127.0.0.1:17492
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

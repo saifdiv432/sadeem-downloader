@@ -1,4 +1,5 @@
 use crate::add_dialog::show_add_dialog;
+use crate::extensions_dialog::show_extensions_dialog;
 use crate::i18n::{is_rtl, Strings};
 use crate::settings_dialog::show_settings_dialog;
 use gtk4::prelude::*;
@@ -151,11 +152,19 @@ impl MainWindow {
             .icon_name("system-search-symbolic")
             .tooltip_text(tr.search_placeholder)
             .build();
+        let extensions_btn = gtk4::Button::builder()
+            .tooltip_text(tr.extensions_dialog_title)
+            .build();
+        let ext_btn_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        ext_btn_box.append(&gtk4::Image::from_icon_name("application-x-addon-symbolic"));
+        ext_btn_box.append(&gtk4::Label::new(Some(tr.extensions_btn)));
+        extensions_btn.set_child(Some(&ext_btn_box));
         let settings_btn = gtk4::Button::builder()
             .icon_name("emblem-system-symbolic")
             .tooltip_text(tr.settings)
             .build();
         header.pack_end(&settings_btn);
+        header.pack_end(&extensions_btn);
         header.pack_end(&search_toggle);
         content_toolbar.add_top_bar(&header);
 
@@ -280,7 +289,7 @@ impl MainWindow {
         inspector_box.append(&insp_torrent_lbl);
         main_vbox.append(&inspector_box);
 
-        // --- Bottom Status Bar ---
+        // --- Bottom Status Bar (calm and clean — no technical IP/Flatpak clutter) ---
         let status_bar = gtk4::Box::builder()
             .orientation(gtk4::Orientation::Horizontal)
             .spacing(14)
@@ -288,14 +297,8 @@ impl MainWindow {
             .build();
         let status_speed_lbl = gtk4::Label::new(Some("↓ 0 B/s  ·  ↑ 0 B/s"));
         let status_active_lbl = gtk4::Label::builder().hexpand(true).xalign(0.0).build();
-        let ipc_port = manager.settings().ipc_port;
-        let status_ipc_lbl = gtk4::Label::builder()
-            .label(&format!("{}:{ipc_port}", tr.flatpak_ready_badge))
-            .css_classes(["sadeem-badge", "sadeem-badge-ok"])
-            .build();
         status_bar.append(&status_speed_lbl);
         status_bar.append(&status_active_lbl);
-        status_bar.append(&status_ipc_lbl);
         main_vbox.append(&status_bar);
 
         content_toolbar.set_content(Some(&main_vbox));
@@ -616,6 +619,13 @@ impl MainWindow {
         {
             let manager = manager.clone();
             clear_btn.connect_clicked(move |_| manager.clear_completed());
+        }
+        {
+            let win = window.clone();
+            let manager = manager.clone();
+            extensions_btn.connect_clicked(move |_| {
+                show_extensions_dialog(&win, manager.clone(), tr, lang, true);
+            });
         }
         {
             let win = window.clone();

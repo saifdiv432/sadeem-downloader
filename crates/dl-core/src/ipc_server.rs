@@ -1,9 +1,9 @@
 use crate::manager::DownloadManager;
 use crate::model::{AddDownloadRequest, HttpRequestHeaders};
 use anyhow::Result;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
-use axum::response::{IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, options, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
@@ -102,6 +102,9 @@ async fn handle_health(State(state): State<IpcState>, headers: HeaderMap) -> Res
         Ok(o) => o,
         Err(code) => return code.into_response(),
     };
+    if origin.is_some() {
+        state.manager.record_extension_ping();
+    }
     let settings = state.manager.settings();
     let (dl_bps, ul_bps) = state.manager.total_speed_bps();
     let payload = HealthResp {
@@ -209,9 +212,212 @@ async fn handle_focus(State(state): State<IpcState>, headers: HeaderMap) -> Resp
         .into_response()
 }
 
+#[derive(Deserialize)]
+struct SetupQuery {
+    #[serde(default)]
+    browser: String,
+    #[serde(default)]
+    lang: String,
+    #[serde(default)]
+    path: String,
+}
+
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+/// Interactive localized browser extension setup page served locally on 127.0.0.1.
+/// Opens cleanly inside ANY browser (Flatpak, RPM, DEB, AppImage, or Wine) to guide
+/// the user through installing the Sadeem Downloader extension in 3 quick clicks.
+async fn handle_setup_page(Query(q): Query<SetupQuery>) -> Response {
+    let lang = q.lang.to_ascii_lowercase();
+    let is_rtl = matches!(lang.as_str(), "ar" | "ur" | "fa" | "ps");
+    let is_ar = lang == "ar";
+    let b = q.browser.to_ascii_lowercase();
+    let is_firefox = b.contains("firefox") || b.contains("librewolf") || b.contains("zen") || b.contains("floorp");
+
+    let ext_url = if is_firefox {
+        "about:debugging#/runtime/this-firefox"
+    } else if b.contains("edge") {
+        "edge://extensions"
+    } else if b.contains("brave") {
+        "brave://extensions"
+    } else if b.contains("vivaldi") {
+        "vivaldi://extensions"
+    } else if b.contains("opera") {
+        "opera://extensions"
+    } else {
+        "chrome://extensions"
+    };
+
+    let ext_path = if q.path.trim().is_empty() {
+        if is_firefox {
+            "/usr/share/sadeem-downloader/browser-extension-firefox/manifest.json".to_string()
+        } else {
+            "/usr/share/sadeem-downloader/browser-extension".to_string()
+        }
+    } else {
+        q.path.clone()
+    };
+
+    let (title, subtitle, step1, step2, step3, copy_url_lbl, copy_path_lbl, copied_lbl, note) = if is_ar {
+        if is_firefox {
+            (
+                "تثبيت إضافة مدير تنزيلات سديم في Firefox",
+                "اتبع هذه الخطوات الثلاث السريعة (تعمل على نسخة النظام وFlatpak بدون أي إعدادات إضافية):",
+                "انسخ العنوان أدناه والصقه في شريط عنوان المتصفح واضغط Enter:",
+                "اضغط على زر «تحميل إضافة مؤقتة...» (Load Temporary Add-on).",
+                "اختر ملف manifest.json من المسار التالي (تم نسخه للحافظة تلقائياً):",
+                "نسخ عنوان الصفحة",
+                "نسخ مسار الملف",
+                "تم النسخ ✓",
+                "ملاحظة: لتثبيت دائم بلا انتهاء بعد إعادة تشغيل فايرفوكس، يمكنك توقيع الإضافة مجاناً كملف .xpi عبر Mozilla Add-ons.",
+            )
+        } else {
+            (
+                "تثبيت إضافة مدير تنزيلات سديم في المتصفح",
+                "اتبع هذه الخطوات الثلاث السريعة (تعمل على نسخة النظام وFlatpak وAppImage):",
+                "انسخ العنوان أدناه والصقه في شريط عنوان المتصفح واضغط Enter:",
+                "فعّل «وضع المطوّر» (Developer mode) في الزاوية العلوية، ثم اضغط «تحميل إضافة غير مضغوطة» (Load unpacked).",
+                "اختر المجلد التالي (تم نسخه للحافظة تلقائياً):",
+                "نسخ عنوان الإضافات",
+                "نسخ مسار المجلد",
+                "تم النسخ ✓",
+                "ستظهر أيقونة مدير تنزيلات سديم والزر العائم فوق الفيديوهات فوراً بعد التثبيت.",
+            )
+        }
+    } else if is_firefox {
+        (
+            "Install Sadeem Downloader Extension in Firefox",
+            "Follow these 3 quick steps (works identically on both System and Flatpak Firefox):",
+            "Copy the address below, paste it into the Firefox address bar, and press Enter:",
+            "Click \"Load Temporary Add-on...\".",
+            "Select manifest.json at the path below (already copied to your clipboard):",
+            "Copy Address",
+            "Copy File Path",
+            "Copied ✓",
+            "Tip: For permanent installation across restarts on Release Firefox, sign the extension as an .xpi on Mozilla AMO.",
+        )
+    } else {
+        (
+            "Install Sadeem Downloader Browser Extension",
+            "Follow these 3 quick steps (works on System, Flatpak, DEB & AppImage browsers):",
+            "Copy the address below, paste it into the address bar, and press Enter:",
+            "Enable \"Developer mode\" in the top corner, then click \"Load unpacked\".",
+            "Select the extension folder below (already copied to your clipboard):",
+            "Copy Extensions URL",
+            "Copy Folder Path",
+            "Copied ✓",
+            "The floating Video/Audio download button and high-speed download interception activate immediately.",
+        )
+    };
+
+    let dir = if is_rtl { "rtl" } else { "ltr" };
+    let safe_url = html_escape(ext_url);
+    let safe_path = html_escape(&ext_path);
+
+    let html = format!(
+        r#"<!doctype html>
+<html lang="{lang}" dir="{dir}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<style>
+  body {{
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #1a1a1f; color: #f2f2f5;
+    font-family: system-ui, -apple-system, "Cantarell", "Noto Sans Arabic", sans-serif;
+    padding: 24px;
+  }}
+  .card {{
+    max-width: 620px; width: 100%; background: #24242b; border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.10); padding: 28px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.45);
+  }}
+  .head {{ display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }}
+  .logo {{
+    width: 44px; height: 44px; border-radius: 12px; background: #7a1c33; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+  }}
+  h1 {{ margin: 0; font-size: 20px; }}
+  .sub {{ margin: 6px 0 20px; color: #b5b5c2; font-size: 14px; line-height: 1.6; }}
+  .step {{
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+  }}
+  .step-num {{
+    display: inline-flex; width: 22px; height: 22px; border-radius: 99px;
+    background: #7a1c33; color: #fff; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; margin-inline-end: 8px;
+  }}
+  .step-txt {{ font-size: 14px; line-height: 1.5; }}
+  .code-row {{
+    display: flex; align-items: center; gap: 8px; margin-top: 10px;
+    background: #16161b; border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 9px; padding: 8px 10px; direction: ltr;
+  }}
+  code {{ flex: 1; font-size: 13px; color: #e8e8ee; word-break: break-all; }}
+  button {{
+    border: none; border-radius: 8px; padding: 7px 14px; background: #7a1c33; color: #fff;
+    font-weight: 600; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+  }}
+  button:hover {{ background: #92233e; }}
+  .note {{ margin-top: 16px; font-size: 12.5px; color: #9c9caa; line-height: 1.6; }}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div class="logo">⬇</div>
+      <h1>{title}</h1>
+    </div>
+    <p class="sub">{subtitle}</p>
+    <div class="step">
+      <div class="step-txt"><span class="step-num">1</span>{step1}</div>
+      <div class="code-row">
+        <code id="ext-url">{safe_url}</code>
+        <button onclick="copyEl('ext-url', this)">{copy_url_lbl}</button>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-txt"><span class="step-num">2</span>{step2}</div>
+    </div>
+    <div class="step">
+      <div class="step-txt"><span class="step-num">3</span>{step3}</div>
+      <div class="code-row">
+        <code id="ext-path">{safe_path}</code>
+        <button onclick="copyEl('ext-path', this)">{copy_path_lbl}</button>
+      </div>
+    </div>
+    <p class="note">{note}</p>
+  </div>
+<script>
+function copyEl(id, btn) {{
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => {{
+    const prev = btn.textContent;
+    btn.textContent = {copied_json};
+    setTimeout(() => btn.textContent = prev, 1500);
+  }});
+}}
+</script>
+</body>
+</html>"#,
+        copied_json = serde_json::to_string(copied_lbl).unwrap_or_else(|_| "\"Copied\"".to_string()),
+    );
+
+    Html(html).into_response()
+}
+
 pub fn build_ipc_router(manager: Arc<DownloadManager>) -> Router {
     let state = IpcState { manager };
     Router::new()
+        .route("/setup", get(handle_setup_page))
         .route("/api/v1/health", get(handle_health).options(handle_preflight))
         .route(
             "/api/v1/downloads",

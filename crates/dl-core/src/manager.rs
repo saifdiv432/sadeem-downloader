@@ -38,6 +38,7 @@ pub struct DownloadManager {
     active_tasks: Arc<RwLock<HashMap<String, ActiveTask>>>,
     torrent_engine: Arc<TorrentEngine>,
     events_tx: broadcast::Sender<ManagerEvent>,
+    last_extension_ping_epoch: Arc<AtomicU64>,
 }
 
 impl DownloadManager {
@@ -69,6 +70,7 @@ impl DownloadManager {
             active_tasks: Arc::new(RwLock::new(HashMap::new())),
             torrent_engine: Arc::new(TorrentEngine::new(torrent_state_dir)),
             events_tx,
+            last_extension_ping_epoch: Arc::new(AtomicU64::new(0)),
         }))
     }
 
@@ -82,6 +84,20 @@ impl DownloadManager {
 
     pub fn notify_open_add_dialog(&self, req: AddDownloadRequest) {
         let _ = self.events_tx.send(ManagerEvent::OpenAddDialog(req));
+    }
+
+    pub fn record_extension_ping(&self) {
+        let now = Utc::now().timestamp().max(0) as u64;
+        self.last_extension_ping_epoch.store(now, Ordering::Relaxed);
+    }
+
+    pub fn is_extension_connected(&self) -> bool {
+        let last = self.last_extension_ping_epoch.load(Ordering::Relaxed);
+        if last == 0 {
+            return false;
+        }
+        let now = Utc::now().timestamp().max(0) as u64;
+        now.saturating_sub(last) <= 120
     }
 
     pub fn settings(&self) -> AppSettings {
