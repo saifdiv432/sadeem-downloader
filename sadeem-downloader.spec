@@ -3,7 +3,7 @@
 
 Name:           sadeem-downloader
 Version:        %{pkg_version}
-Release:        1%{?dist}
+Release:        1
 Summary:        High-speed Rust download manager for files, video, audio & BitTorrent (Sadeem OS)
 License:        GPL-3.0-or-later
 URL:            https://github.com/saifdiv432/sadeem-downloader
@@ -46,7 +46,7 @@ install -Dm644 usr/share/applications/org.sadeem.Downloader.desktop \
 install -Dm644 usr/share/icons/hicolor/scalable/apps/org.sadeem.Downloader.svg \
     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/org.sadeem.Downloader.svg
 install -Dm644 usr/lib/systemd/user/sadeem-downloader.service \
-    %{buildroot}%{_userunitdir}/sadeem-downloader.service
+    %{buildroot}/usr/lib/systemd/user/sadeem-downloader.service
 
 # Native Messaging hosts for Firefox, Chrome, Chromium, Edge
 install -Dm644 usr/lib64/mozilla/native-messaging-hosts/org.sadeem.downloader.json \
@@ -71,7 +71,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.sadeem.Downloader
 %{_bindir}/sadeem-dl-bridge
 %{_datadir}/applications/org.sadeem.Downloader.desktop
 %{_datadir}/icons/hicolor/scalable/apps/org.sadeem.Downloader.svg
-%{_userunitdir}/sadeem-downloader.service
+/usr/lib/systemd/user/sadeem-downloader.service
 %{_libdir}/mozilla/native-messaging-hosts/org.sadeem.downloader.json
 /etc/opt/chrome/native-messaging-hosts/org.sadeem.downloader.json
 /etc/chromium/native-messaging-hosts/org.sadeem.downloader.json
