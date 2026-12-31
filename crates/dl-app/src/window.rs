@@ -48,6 +48,13 @@ impl MainWindow {
         let split_view = adw::NavigationSplitView::new();
         split_view.set_min_sidebar_width(220.0);
         split_view.set_max_sidebar_width(270.0);
+        let bp = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            740.0,
+            adw::LengthUnit::Sp,
+        ));
+        bp.add_setter(&split_view, "collapsed", Some(&true.to_value()));
+        window.add_breakpoint(bp);
 
         // --- Sidebar ---
         let sidebar_toolbar = adw::ToolbarView::new();
@@ -423,10 +430,11 @@ impl MainWindow {
                 ));
                 status_active_lbl.set_text(&format!("{}: {active_n} / {}", tr.cat_active, all_items.len()));
 
-                // Update sidebar counts
+                // Update sidebar counts (hide zero badges to keep sidebar uncluttered)
                 for (cat, badge) in &cat_badges {
                     let count = all_items.iter().filter(|i| matches_category(i, *cat)).count();
                     badge.set_text(&count.to_string());
+                    badge.set_visible(count > 0);
                 }
 
                 let cur_cat = *selected_category.borrow();
@@ -476,12 +484,21 @@ impl MainWindow {
                     }
                 }
 
-                // Update bottom inspector for selected item (or first active item)
+                // Show live segment/speed inspector only for actively transferring items
                 let sel_id = selected_download_id.borrow().clone();
+                let is_active_status = |s: DownloadStatus| {
+                    matches!(
+                        s,
+                        DownloadStatus::Downloading
+                            | DownloadStatus::Probing
+                            | DownloadStatus::Merging
+                            | DownloadStatus::Seeding
+                    )
+                };
                 let insp_target = sel_id
                     .as_deref()
-                    .and_then(|id| all_items.iter().find(|i| i.id == id))
-                    .or_else(|| filtered.first())
+                    .and_then(|id| all_items.iter().find(|i| i.id == id && is_active_status(i.status)))
+                    .or_else(|| filtered.iter().find(|i| is_active_status(i.status)))
                     .cloned();
 
                 if let Some(ref item) = insp_target {

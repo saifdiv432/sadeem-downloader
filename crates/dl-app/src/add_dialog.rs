@@ -50,6 +50,7 @@ pub fn show_add_dialog(
         .placeholder_text(tr.url_placeholder)
         .hexpand(true)
         .build();
+    url_entry.set_direction(gtk4::TextDirection::Ltr);
     if let Some(ref pre) = prefill {
         url_entry.set_text(&pre.url);
     }
@@ -167,6 +168,11 @@ pub fn show_add_dialog(
     if let Some(ref pre) = prefill {
         if let Some(ref name) = pre.filename.as_ref().or(pre.media_title.as_ref()) {
             filename_row.set_text(name);
+        } else if !pre.url.is_empty() {
+            let inferred = infer_filename_from_url(&pre.url);
+            if !inferred.is_empty() && inferred != "download.bin" {
+                filename_row.set_text(&inferred);
+            }
         }
     }
     form_group.add(&filename_row);

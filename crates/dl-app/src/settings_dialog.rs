@@ -65,6 +65,7 @@ pub fn show_settings_dialog(
         .title(tr.proxy_url_label)
         .text(&settings.proxy_url)
         .build();
+    proxy_row.set_direction(gtk4::TextDirection::Ltr);
     spd_group.add(&proxy_row);
     page.add(&spd_group);
 
