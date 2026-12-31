@@ -61,6 +61,25 @@ fn main() {
     let hold_guard: Rc<RefCell<Option<gtk4::gio::ApplicationHoldGuard>>> =
         Rc::new(RefCell::new(None));
 
+    // Register real Quit action + Ctrl+Q shortcut so user can cleanly stop background daemon + UI
+    {
+        let quit_action = gtk4::gio::SimpleAction::new("quit", None);
+        let app_weak = app.downgrade();
+        let hold_c = hold_guard.clone();
+        let win_c = win_slot.clone();
+        quit_action.connect_activate(move |_, _| {
+            if let Some(mw) = win_c.borrow_mut().take() {
+                mw.window.destroy();
+            }
+            let _ = hold_c.borrow_mut().take();
+            if let Some(app_ref) = app_weak.upgrade() {
+                app_ref.quit();
+            }
+        });
+        app.add_action(&quit_action);
+        app.set_accels_for_action("app.quit", &["<Control>q"]);
+    }
+
     // Load calm Sadeem Libadwaita CSS once on startup
     app.connect_startup(|_| {
         let provider = gtk4::CssProvider::new();

@@ -163,6 +163,12 @@ impl MainWindow {
             .icon_name("emblem-system-symbolic")
             .tooltip_text(tr.settings)
             .build();
+        let quit_btn = gtk4::Button::builder()
+            .icon_name("application-exit-symbolic")
+            .tooltip_text(format!("{} (Ctrl+Q)", tr.quit_app))
+            .action_name("app.quit")
+            .build();
+        header.pack_end(&quit_btn);
         header.pack_end(&settings_btn);
         header.pack_end(&extensions_btn);
         header.pack_end(&search_toggle);
