@@ -27,11 +27,12 @@ impl MainWindow {
         tr: &'static Strings,
         lang: &'static str,
     ) -> Self {
-        if is_rtl(lang) {
-            gtk4::Widget::set_default_direction(gtk4::TextDirection::Rtl);
+        let ui_dir = if is_rtl(lang) {
+            gtk4::TextDirection::Rtl
         } else {
-            gtk4::Widget::set_default_direction(gtk4::TextDirection::Ltr);
-        }
+            gtk4::TextDirection::Ltr
+        };
+        gtk4::Widget::set_default_direction(ui_dir);
 
         let window = adw::ApplicationWindow::builder()
             .application(app)
@@ -40,12 +41,14 @@ impl MainWindow {
             .default_height(720)
             .icon_name("org.sadeem.Downloader")
             .build();
+        window.set_direction(gtk4::TextDirection::Ltr);
 
         let selected_category: Rc<RefCell<Category>> = Rc::new(RefCell::new(Category::All));
         let selected_download_id: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
         let search_query: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
 
         let split_view = adw::NavigationSplitView::new();
+        split_view.set_direction(ui_dir);
         split_view.set_min_sidebar_width(220.0);
         split_view.set_max_sidebar_width(270.0);
         let bp = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
@@ -849,6 +852,10 @@ fn build_download_row(
         .build();
     let popover = gtk4::Popover::builder().child(&pop_box).build();
 
+    let show_folder_btn = gtk4::Button::builder()
+        .label(tr.open_folder)
+        .css_classes(["flat"])
+        .build();
     let copy_btn = gtk4::Button::builder()
         .label(tr.copy_url)
         .css_classes(["flat"])
@@ -866,6 +873,7 @@ fn build_download_row(
         .css_classes(["flat", "destructive-action"])
         .build();
 
+    pop_box.append(&show_folder_btn);
     pop_box.append(&copy_btn);
     if item.kind == DownloadKind::Http {
         pop_box.append(&refresh_btn);
@@ -912,6 +920,18 @@ fn build_download_row(
                     cur.save_dir.clone()
                 };
                 let _ = std::process::Command::new("xdg-open").arg(&target).spawn();
+            }
+        });
+    }
+
+    {
+        let manager = manager.clone();
+        let id = id.clone();
+        let popover = popover.clone();
+        show_folder_btn.connect_clicked(move |_| {
+            popover.popdown();
+            if let Some(cur) = manager.get_download(&id) {
+                let _ = std::process::Command::new("xdg-open").arg(&cur.save_dir).spawn();
             }
         });
     }

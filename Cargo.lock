@@ -3077,7 +3077,7 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "sadeem-dl-bridge"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3085,7 +3085,7 @@ dependencies = [
 
 [[package]]
 name = "sadeem-dl-core"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "anyhow",
  "axum",
@@ -3111,7 +3111,7 @@ dependencies = [
 
 [[package]]
 name = "sadeem-downloader"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "anyhow",
  "cairo-rs",

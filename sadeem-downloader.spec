@@ -1,5 +1,5 @@
 %global debug_package %{nil}
-%{!?pkg_version: %global pkg_version 1.0.1}
+%{!?pkg_version: %global pkg_version 1.0.3}
 
 Name:           sadeem-downloader
 Version:        %{pkg_version}

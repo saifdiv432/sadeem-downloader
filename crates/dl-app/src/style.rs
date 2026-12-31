@@ -1,18 +1,18 @@
 //! Calm Libadwaita CSS for Sadeem Downloader.
-//! Uses Sadeem Burgundy (#7a1c33) strictly for primary actions and active progress accents;
-//! all panels, selections, and cards stay calm neutral Libadwaita surfaces.
+//! Uses semantic @accent_bg_color / @accent_fg_color tokens so Sadeem Settings accent choices apply live.
 
 pub const APP_CSS: &str = r#"
 .sadeem-primary-btn {
-    background-color: #7a1c33;
-    color: #ffffff;
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+    border-radius: 10px;
     font-weight: 600;
 }
 .sadeem-primary-btn:hover {
-    background-color: #8f223d;
+    background-color: shade(@accent_bg_color, 1.10);
 }
 .sadeem-primary-btn:active {
-    background-color: #651629;
+    background-color: shade(@accent_bg_color, 0.90);
 }
 
 .sadeem-dl-row {
@@ -36,12 +36,12 @@ pub const APP_CSS: &str = r#"
 }
 
 .sadeem-dl-progress progress {
-    background-color: #7a1c33;
-    border-radius: 99px;
+    background-color: @accent_bg_color;
+    border-radius: 6px;
     min-height: 6px;
 }
 .sadeem-dl-progress trough {
-    border-radius: 99px;
+    border-radius: 6px;
     min-height: 6px;
 }
 
@@ -49,7 +49,7 @@ pub const APP_CSS: &str = r#"
     font-size: 10.5px;
     font-weight: 600;
     padding: 2px 8px;
-    border-radius: 99px;
+    border-radius: 6px;
     background-color: alpha(currentColor, 0.08);
 }
 
@@ -59,13 +59,13 @@ pub const APP_CSS: &str = r#"
 }
 
 .sadeem-badge-accent {
-    color: #ffffff;
-    background-color: #7a1c33;
+    color: @accent_fg_color;
+    background-color: @accent_bg_color;
 }
 
 .sadeem-inspector-card {
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 14px;
     background-color: alpha(currentColor, 0.04);
     border: 1px solid alpha(currentColor, 0.08);
 }

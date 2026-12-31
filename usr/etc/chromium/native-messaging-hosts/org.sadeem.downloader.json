@@ -4,6 +4,6 @@
   "path": "/usr/bin/sadeem-dl-bridge",
   "type": "stdio",
   "allowed_origins": [
-    "chrome-extension://sadeemdownloaderintegration00000/"
+    "chrome-extension://mfingcmgjalpkcjomdjdoegjndfifdoi/"
   ]
 }

@@ -35,11 +35,19 @@
   },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["content.js"],
-      "css": ["content.css"],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
       "run_at": "document_idle",
       "all_frames": true
     }
-  ]
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuqa9YIOf5wbfzXB8S7Bi7jFDiFVBSo40SJrE7QRMwMf15HujCxSXMNgqgrf0zawjHhQ6h2concM7XH9zl+zmS/R+p8Sq1l1bvVD0GhhRntFfCDKjk80FFMUiIFklL30uYduz/NNgc1FKb8u2YpZXJCCzg36tQ3xDCUVnpN3eLWgr/diZ9yuHWvMxlZN3np3BUrAEZr5JNXeHrcjMTT5RPJDIfOVKr4yUd8UbEsfE4TuO+X54pFUjuIwH7ShUq2cOyKxUhmIrj9/w0kQN0IwVQbfT7B6erwUXgwctaO1uOMvUao2YwQeCsOpsF0csf/xCJ5nhHvLk2Hs1aGvt59DETQIDAQAB"
 }

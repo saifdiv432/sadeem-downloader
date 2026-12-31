@@ -77,14 +77,75 @@ fn main() {
             }
         });
         app.add_action(&quit_action);
-        app.set_accels_for_action("app.quit", &["<Control>q"]);
+        app.set_accels_for_action("app.quit", &["<Control>q", "<Control>w"]);
     }
 
-    // Load calm Sadeem Libadwaita CSS once on startup
+    // Register About and Keyboard Shortcuts (F1) actions
+    {
+        let about_action = gtk4::gio::SimpleAction::new("about", None);
+        let win_c = win_slot.clone();
+        about_action.connect_activate(move |_, _| {
+            let dlg = adw::AboutDialog::builder()
+                .application_name(tr.app_name)
+                .application_icon("sadeem-downloader")
+                .version(env!("CARGO_PKG_VERSION"))
+                .developer_name("Sadeem OS")
+                .website("https://github.com/saifdiv432/sadeem-downloader")
+                .build();
+            if let Some(ref mw) = *win_c.borrow() {
+                adw::prelude::AdwDialogExt::present(&dlg, Some(&mw.window));
+            }
+        });
+        app.add_action(&about_action);
+
+        let sc_action = gtk4::gio::SimpleAction::new("shortcuts", None);
+        let win_c2 = win_slot.clone();
+        sc_action.connect_activate(move |_, _| {
+            let sc_win = gtk4::ShortcutsWindow::builder().modal(true).build();
+            if let Some(ref mw) = *win_c2.borrow() {
+                sc_win.set_transient_for(Some(&mw.window));
+            }
+            let sec = gtk4::ShortcutsSection::builder().visible(true).build();
+            let grp = gtk4::ShortcutsGroup::builder()
+                .title(tr.app_name)
+                .visible(true)
+                .build();
+            for (accel, title) in [
+                ("<Control>n", tr.add_download),
+                ("<Control>v", tr.add_download),
+                ("<Control>q", tr.quit_app),
+                ("F1", tr.app_name),
+            ] {
+                let s = gtk4::ShortcutsShortcut::builder()
+                    .accelerator(accel)
+                    .title(title)
+                    .visible(true)
+                    .build();
+                grp.append(&s);
+            }
+            sec.append(&grp);
+            sc_win.add_section(&sec);
+            sc_win.present();
+        });
+        app.add_action(&sc_action);
+        app.set_accels_for_action("app.shortcuts", &["F1", "<Control>question"]);
+    }
+
+    // Load shared Sadeem UI tokens + app CSS once on startup
     app.connect_startup(|_| {
-        let provider = gtk4::CssProvider::new();
-        provider.load_from_string(style::APP_CSS);
         if let Some(display) = gtk4::gdk::Display::default() {
+            let shared = std::path::Path::new("/usr/share/sadeem-ui/sadeem-ui.css");
+            if shared.is_file() {
+                let shared_prov = gtk4::CssProvider::new();
+                shared_prov.load_from_path(shared);
+                gtk4::style_context_add_provider_for_display(
+                    &display,
+                    &shared_prov,
+                    gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION - 1,
+                );
+            }
+            let provider = gtk4::CssProvider::new();
+            provider.load_from_string(style::APP_CSS);
             gtk4::style_context_add_provider_for_display(
                 &display,
                 &provider,
