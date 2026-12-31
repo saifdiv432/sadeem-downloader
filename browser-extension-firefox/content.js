@@ -45,6 +45,7 @@
   let currentTab = 'video';
   let probeCacheUrl = '';
   let probeCacheData = null;
+  let effectiveMediaUrl = '';
   let detectedStreams = [];
   let selectedAudioFormat = 'mp3';
   let selectedAudioBitrate = 320;
@@ -165,11 +166,35 @@
     }
   }
 
+  function collectDomMediaUrls() {
+    const urls = [];
+    const seen = new Set();
+    const pushUrl = (u, label) => {
+      if (!u || typeof u !== 'string') return;
+      if (!u.startsWith('http://') && !u.startsWith('https://')) return;
+      if (seen.has(u)) return;
+      seen.add(u);
+      const low = u.toLowerCase();
+      const type = low.includes('.m3u8') ? 'hls' : low.includes('.mpd') ? 'dash' : 'video';
+      urls.push({ url: u, type, label, size: null });
+    };
+    const vids = activeVideo ? [activeVideo, ...document.querySelectorAll('video')] : Array.from(document.querySelectorAll('video'));
+    for (const v of vids) {
+      pushUrl(v.currentSrc, 'HTML5 Video');
+      pushUrl(v.src, 'HTML5 Video');
+      for (const s of v.querySelectorAll('source')) {
+        pushUrl(s.src, s.getAttribute('label') || s.getAttribute('res') || 'HTML5 Video');
+      }
+    }
+    return urls;
+  }
+
   async function triggerMediaDownload(opts) {
+    const targetUrl = opts.url || effectiveMediaUrl || window.location.href;
     const res = await sendMsg({
       type: 'download',
       request: {
-        url: opts.url || window.location.href,
+        url: targetUrl,
         kind: opts.kind || 'media',
         media_format_id: opts.formatId || null,
         media_audio_only: Boolean(opts.audioOnly),
@@ -191,22 +216,45 @@
     body.innerHTML = `<div class="sadeem-dl-loading">${T.loading}</div>`;
 
     const streamsResp = await sendMsg({ type: 'get-tab-streams' });
-    if (streamsResp && Array.isArray(streamsResp.streams)) {
-      detectedStreams = streamsResp.streams;
+    const netStreams = (streamsResp && Array.isArray(streamsResp.streams)) ? streamsResp.streams : [];
+    const domStreams = collectDomMediaUrls();
+    const merged = [...netStreams];
+    for (const ds of domStreams) {
+      if (!merged.some((m) => m.url === ds.url)) merged.push(ds);
     }
+    detectedStreams = merged;
 
     const pageUrl = window.location.href;
     if (probeCacheUrl !== pageUrl || !probeCacheData) {
+      effectiveMediaUrl = pageUrl;
       const res = await sendMsg({ type: 'probe-media', url: pageUrl });
       if (res && res.ok && res.data?.media) {
         probeCacheUrl = pageUrl;
         probeCacheData = res.data.media;
+        effectiveMediaUrl = pageUrl;
       } else if (res && res.error === 'offline') {
         body.innerHTML = `<div class="sadeem-dl-error">${T.offline}</div>`;
         return;
       } else {
-        probeCacheUrl = pageUrl;
-        probeCacheData = null;
+        // Universal fallback for ANY custom website: probe detected HLS (.m3u8) / DASH (.mpd) master stream!
+        const adaptive = detectedStreams.find((s) => s.type === 'hls' || s.type === 'dash');
+        if (adaptive) {
+          const streamProbe = await sendMsg({ type: 'probe-media', url: adaptive.url });
+          if (streamProbe && streamProbe.ok && streamProbe.data?.media) {
+            probeCacheUrl = pageUrl;
+            probeCacheData = streamProbe.data.media;
+            effectiveMediaUrl = adaptive.url;
+          } else {
+            probeCacheUrl = pageUrl;
+            probeCacheData = null;
+            effectiveMediaUrl = adaptive.url;
+          }
+        } else {
+          const direct = detectedStreams.find((s) => s.type === 'video' || s.type === 'audio');
+          probeCacheUrl = pageUrl;
+          probeCacheData = null;
+          effectiveMediaUrl = direct ? direct.url : pageUrl;
+        }
       }
     }
     renderMenuBody();

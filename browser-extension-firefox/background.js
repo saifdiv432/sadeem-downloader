@@ -135,20 +135,42 @@ async function sendDownloadToApp(req) {
 
 function classifyMediaStream(url, contentType, contentLength) {
   const lowerUrl = (url || '').toLowerCase();
+  const cleanPath = lowerUrl.split('?')[0].split('#')[0];
   const lowerCt = (contentType || '').toLowerCase();
 
-  if (lowerUrl.includes('.m3u8') || lowerCt.includes('mpegurl')) {
+  // Always capture HLS & DASH adaptive playlists (contain all resolutions on custom streaming sites!)
+  if (cleanPath.endsWith('.m3u8') || lowerUrl.includes('.m3u8?') || lowerCt.includes('mpegurl')) {
     return { type: 'hls', label: 'HLS Stream (.m3u8)' };
   }
-  if (lowerUrl.includes('.mpd') || lowerCt.includes('dash+xml')) {
+  if (cleanPath.endsWith('.mpd') || lowerUrl.includes('.mpd?') || lowerCt.includes('dash+xml')) {
     return { type: 'dash', label: 'DASH Stream (.mpd)' };
   }
-  if (lowerCt.startsWith('video/') && (!contentLength || contentLength >= 256 * 1024)) {
-    const ext = lowerCt.split('/')[1]?.split(';')[0]?.toUpperCase() || 'VIDEO';
+  // Ignore tiny HLS/DASH fragment chunks (.ts / .m4s / range=)
+  if (cleanPath.endsWith('.ts') || cleanPath.endsWith('.m4s')) {
+    return null;
+  }
+  const hasMinVideoSize = !contentLength || contentLength >= 200 * 1024;
+  if (
+    hasMinVideoSize &&
+    (lowerCt.startsWith('video/') ||
+      /\.(mp4|webm|mkv|mov|m4v|flv)$/.test(cleanPath))
+  ) {
+    const ext =
+      lowerCt.startsWith('video/')
+        ? lowerCt.split('/')[1]?.split(';')[0]?.toUpperCase() || 'VIDEO'
+        : cleanPath.split('.').pop().toUpperCase();
     return { type: 'video', label: `Direct ${ext}` };
   }
-  if (lowerCt.startsWith('audio/') && (!contentLength || contentLength >= 128 * 1024)) {
-    const ext = lowerCt.split('/')[1]?.split(';')[0]?.toUpperCase() || 'AUDIO';
+  const hasMinAudioSize = !contentLength || contentLength >= 100 * 1024;
+  if (
+    hasMinAudioSize &&
+    (lowerCt.startsWith('audio/') ||
+      /\.(mp3|m4a|opus|ogg|flac|aac)$/.test(cleanPath))
+  ) {
+    const ext =
+      lowerCt.startsWith('audio/')
+        ? lowerCt.split('/')[1]?.split(';')[0]?.toUpperCase() || 'AUDIO'
+        : cleanPath.split('.').pop().toUpperCase();
     return { type: 'audio', label: `Direct ${ext}` };
   }
   return null;
@@ -383,5 +405,10 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
-loadSettings();
+loadSettings().then(() => {
+  // Announce presence to Sadeem Downloader so the Extensions dialog immediately shows "Connected ✓"
+  callLocalApi('/api/v1/health', 'GET', null, null).then((res) => {
+    if (res.ok) cachedHealth = res.data;
+  });
+});
 setupContextMenus();

@@ -135,26 +135,42 @@ fn percent_encode_query(s: &str) -> String {
     out
 }
 
-fn launch_browser_setup(browser: &DetectedBrowser, port: u16, lang: &str) {
-    let ext_dir = resolve_extension_dir(browser.is_firefox_family);
-    let target_path = if browser.is_firefox_family {
-        ext_dir.join("manifest.json")
-    } else {
-        ext_dir
-    };
-    let path_str = target_path.to_string_lossy().to_string();
-
-    // Copy exact path to clipboard so Step 3 takes a single Ctrl+V
-    if let Some(display) = gtk4::gdk::Display::default() {
-        display.clipboard().set_text(&path_str);
+fn resolve_signed_firefox_xpi() -> Option<PathBuf> {
+    let sys = PathBuf::from("/usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi");
+    if sys.is_file() {
+        return Some(sys);
     }
+    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(|p| p.parent())
+        .map(|p| p.join("usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi"));
+    dev.filter(|p| p.is_file())
+}
 
-    let setup_url = format!(
-        "http://127.0.0.1:{port}/setup?browser={}&lang={}&path={}",
-        percent_encode_query(&browser.id),
-        percent_encode_query(lang),
-        percent_encode_query(&path_str)
-    );
+fn launch_browser_setup(browser: &DetectedBrowser, port: u16, lang: &str) {
+    let setup_url = if browser.is_firefox_family && resolve_signed_firefox_xpi().is_some() {
+        format!("http://127.0.0.1:{port}/sadeem-downloader.xpi")
+    } else {
+        let ext_dir = resolve_extension_dir(browser.is_firefox_family);
+        let target_path = if browser.is_firefox_family {
+            ext_dir.join("manifest.json")
+        } else {
+            ext_dir
+        };
+        let path_str = target_path.to_string_lossy().to_string();
+
+        // Copy exact path to clipboard so Step 3 takes a single Ctrl+V
+        if let Some(display) = gtk4::gdk::Display::default() {
+            display.clipboard().set_text(&path_str);
+        }
+
+        format!(
+            "http://127.0.0.1:{port}/setup?browser={}&lang={}&path={}",
+            percent_encode_query(&browser.id),
+            percent_encode_query(lang),
+            percent_encode_query(&path_str)
+        )
+    };
 
     if let Some((bin, rest)) = browser.launch_cmd.split_first() {
         let mut cmd = Command::new(bin);

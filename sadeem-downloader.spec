@@ -1,5 +1,5 @@
 %global debug_package %{nil}
-%{!?pkg_version: %global pkg_version 1.0.3}
+%{!?pkg_version: %global pkg_version 1.0.4}
 
 Name:           sadeem-downloader
 Version:        %{pkg_version}
@@ -58,11 +58,15 @@ install -Dm644 usr/etc/chromium/native-messaging-hosts/org.sadeem.downloader.jso
 install -Dm644 usr/etc/opt/edge/native-messaging-hosts/org.sadeem.downloader.json \
     %{buildroot}/etc/opt/edge/native-messaging-hosts/org.sadeem.downloader.json
 
-# Cross-browser extension bundles (Chromium/Edge/Brave + dedicated Firefox bundle)
+# Cross-browser extension bundles (Chromium/Edge/Brave + dedicated Firefox bundle + Mozilla-signed XPI)
 mkdir -p %{buildroot}%{_datadir}/sadeem-downloader/browser-extension/icons
 cp -a browser-extension/* %{buildroot}%{_datadir}/sadeem-downloader/browser-extension/
 mkdir -p %{buildroot}%{_datadir}/sadeem-downloader/browser-extension-firefox/icons
 cp -a browser-extension-firefox/* %{buildroot}%{_datadir}/sadeem-downloader/browser-extension-firefox/
+if [ -f usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi ]; then
+    install -Dm644 usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi \
+        %{buildroot}%{_datadir}/sadeem-downloader/sadeem-downloader@sadeem.os.xpi
+fi
 
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.sadeem.Downloader.desktop
 

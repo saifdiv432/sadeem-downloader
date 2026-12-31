@@ -94,3 +94,4 @@ jobs:
           files: |
             ${{ steps.build_rpm.outputs.rpm_file }}
             dist/sadeem-downloader-latest.x86_64.rpm
+            usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi

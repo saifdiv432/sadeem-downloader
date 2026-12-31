@@ -414,10 +414,37 @@ function copyEl(id, btn) {{
     Html(html).into_response()
 }
 
+async fn handle_firefox_xpi() -> Response {
+    let candidates = [
+        std::path::PathBuf::from("/usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi"),
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(|p| p.parent())
+            .map(|p| p.join("usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi"))
+            .unwrap_or_default(),
+    ];
+    for path in candidates {
+        if let Ok(bytes) = std::fs::read(&path) {
+            let mut headers = HeaderMap::new();
+            headers.insert(
+                "Content-Type",
+                HeaderValue::from_static("application/x-xpinstall"),
+            );
+            headers.insert(
+                "Content-Disposition",
+                HeaderValue::from_static("inline; filename=\"sadeem-downloader@sadeem.os.xpi\""),
+            );
+            return (StatusCode::OK, headers, bytes).into_response();
+        }
+    }
+    StatusCode::NOT_FOUND.into_response()
+}
+
 pub fn build_ipc_router(manager: Arc<DownloadManager>) -> Router {
     let state = IpcState { manager };
     Router::new()
         .route("/setup", get(handle_setup_page))
+        .route("/sadeem-downloader.xpi", get(handle_firefox_xpi))
         .route("/api/v1/health", get(handle_health).options(handle_preflight))
         .route(
             "/api/v1/downloads",
