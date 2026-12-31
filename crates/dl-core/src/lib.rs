@@ -252,4 +252,37 @@ mod tests {
             .unwrap();
         assert_eq!(blocked.status(), StatusCode::FORBIDDEN);
     }
+
+    #[test]
+    fn test_add_and_resume_from_non_tokio_ui_thread_does_not_panic() {
+        // Reproduces the GTK main-thread crash: a Tokio Runtime exists in the process,
+        // DownloadManager is created while entered (or with runtime context), and UI buttons
+        // invoke add_download / resume_download from an OS thread without a Tokio EnterGuard.
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let dir = tempdir().unwrap();
+        let db = Arc::new(Database::open(&dir.path().join("ui_thread.sqlite3")).unwrap());
+        let mgr = {
+            let _guard = rt.enter();
+            DownloadManager::with_db(db, dir.path().join("torrents")).unwrap()
+        };
+
+        // Call from a plain OS thread (NOT inside Tokio), matching GTK button callbacks
+        let mgr_ui = mgr.clone();
+        let save_dir = dir.path().to_string_lossy().to_string();
+        let handle = std::thread::spawn(move || {
+            let mut req = AddDownloadRequest::new_url("http://127.0.0.1:9/nonexistent.bin");
+            req.save_dir = Some(save_dir);
+            req.start_immediately = true;
+            let item = mgr_ui.add_download(req).unwrap();
+            mgr_ui.pause_download(&item.id);
+            mgr_ui.resume_download(&item.id);
+            mgr_ui.pause_download(&item.id);
+            item.id
+        });
+
+        let id = handle
+            .join()
+            .expect("UI thread panicked while starting/resuming download (missing Tokio runtime handle)");
+        assert!(mgr.get_download(&id).is_some());
+    }
 }

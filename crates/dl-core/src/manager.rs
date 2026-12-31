@@ -39,6 +39,7 @@ pub struct DownloadManager {
     torrent_engine: Arc<TorrentEngine>,
     events_tx: broadcast::Sender<ManagerEvent>,
     last_extension_ping_epoch: Arc<AtomicU64>,
+    rt_handle: Option<tokio::runtime::Handle>,
 }
 
 impl DownloadManager {
@@ -71,7 +72,19 @@ impl DownloadManager {
             torrent_engine: Arc::new(TorrentEngine::new(torrent_state_dir)),
             events_tx,
             last_extension_ping_epoch: Arc::new(AtomicU64::new(0)),
+            rt_handle: tokio::runtime::Handle::try_current().ok(),
         }))
+    }
+
+    fn spawn_task<F>(&self, fut: F)
+    where
+        F: std::future::Future<Output = ()> + Send + 'static,
+    {
+        if let Some(ref handle) = self.rt_handle {
+            handle.spawn(fut);
+        } else {
+            tokio::spawn(fut);
+        }
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<ManagerEvent> {
@@ -305,7 +318,7 @@ impl DownloadManager {
 
         if let Some(rid) = rqbit_id {
             let engine = self.torrent_engine.clone();
-            tokio::spawn(async move {
+            self.spawn_task(async move {
                 let _ = engine.pause_torrent(rid).await;
             });
         }
@@ -408,7 +421,7 @@ impl DownloadManager {
 
         if let Some(rid) = rqbit_id {
             let engine = self.torrent_engine.clone();
-            tokio::spawn(async move {
+            self.spawn_task(async move {
                 let _ = engine.delete_torrent(rid, delete_files).await;
             });
         }
@@ -476,18 +489,18 @@ impl DownloadManager {
 
         match item.kind {
             DownloadKind::Http => {
-                tokio::spawn(async move {
+                self.spawn_task(async move {
                     mgr.run_http_task(id_owned, item, cancel_flag, speed_limit)
                         .await;
                 });
             }
             DownloadKind::Media => {
-                tokio::spawn(async move {
+                self.spawn_task(async move {
                     mgr.run_media_task(id_owned, item, cancel_flag).await;
                 });
             }
             DownloadKind::Torrent => {
-                tokio::spawn(async move {
+                self.spawn_task(async move {
                     mgr.run_torrent_task(id_owned, item, cancel_flag).await;
                 });
             }

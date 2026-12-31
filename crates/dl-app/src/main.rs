@@ -38,6 +38,7 @@ fn main() {
     let rt = Arc::new(
         Runtime::new().expect("failed to start Tokio async runtime for Sadeem Downloader"),
     );
+    let _rt_guard = rt.enter();
     let manager = DownloadManager::open_default().expect("failed to open Sadeem Downloader DB");
 
     // Start the universal localhost IPC server (127.0.0.1:17492) for Flatpak, RPM, DEB, AppImage & Wine browsers!
